@@ -45,7 +45,7 @@ export class RainForecastEntity {
 
   get dailyOutlook(): DailyRainSummary[] {
     return this.data.daily.time.map((time, index) => {
-      const date = new Date(time);
+      const date = parseLocalDate(time);
 
       return {
         date,
@@ -116,6 +116,12 @@ export class RainForecastEntity {
 
 export function createRainForecastEntity(data: RainForecastApiResponse): RainForecastEntity {
   return new RainForecastEntity(data);
+}
+
+/** "2026-12-16" as a local date; new Date() would read it as UTC midnight. */
+function parseLocalDate(value: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
 }
 
 function roundToOneDecimal(value: number): number {
