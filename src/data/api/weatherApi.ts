@@ -271,7 +271,11 @@ function mapWeatherErrorCode(status: number) {
 }
 
 function parseIsoTime(value: string | undefined): number {
-  return value ? Math.floor(new Date(value).getTime() / 1000) : Math.floor(Date.now() / 1000);
+  if (!value) return Math.floor(Date.now() / 1000);
+  // "2026-12-16" alone would be read as UTC midnight (the evening before in Brazil): read it as a local date.
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = dateOnly ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])) : new Date(value);
+  return Math.floor(date.getTime() / 1000);
 }
 
 function average(a: number, b: number): number {

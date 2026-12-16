@@ -1,6 +1,6 @@
 # AtmosIQ
 
-> Inteligência climática em React/TypeScript para transformar previsão do tempo em informação útil para decisões do dia a dia.
+> Vai chover? O AtmosIQ responde em uma frase para qualquer cidade e mostra a chuva hora a hora em 12 pluviômetros.
 
 ![CI](https://img.shields.io/github/actions/workflow/status/Vinicius-Calegari/AtmosIQ/ci.yml?label=build)
 [![Demo](https://img.shields.io/badge/demo-GitHub_Pages-238636?logo=github)](https://vinicius-calegari.github.io/AtmosIQ/)
@@ -9,7 +9,7 @@
 
 ## O problema
 
-Aplicativos de clima normalmente entregam números e ícones. O AtmosIQ explora uma camada acima: organizar dados meteorológicos e chuva para responder perguntas práticas sobre deslocamento, rotina e planejamento.
+Aplicativos de clima normalmente entregam números e ícones. O AtmosIQ começa pela pergunta que a pessoa tem ("vai chover?"), responde em português claro e só depois mostra os números.
 
 ## Arquitetura
 
@@ -40,12 +40,13 @@ src/
 - **TanStack Query:** cache e ciclo de vida do estado remoto.
 - **Zustand:** estado local pequeno e persistente sem transformar tudo em estado global.
 - **Open-Meteo:** clima demonstrável sem colocar segredo no navegador.
-- **Fallback local:** a experiência continua útil sem um gateway de IA configurado.
+- **Leitura do dia por regras:** sem gateway de IA configurado, os textos saem de regras sobre os dados (`localInsightEngine`), e a interface diz isso.
+- **Cores que seguem o céu:** a paleta muda com a condição e a hora do local (céu limpo, nublado, chuva, noite).
 - **Separação em camadas:** reduz acoplamento entre componentes visuais e acesso a dados.
 
 ## Stack
 
-React 18 · TypeScript · Vite · Tailwind CSS · TanStack Query · Zustand · Framer Motion
+React 18 · TypeScript · Vite · TanStack Query · Zustand · CSS com variáveis por tema
 
 ## Executar
 
@@ -76,12 +77,13 @@ O GitHub Actions executa validações em push/PR e o projeto possui pipeline de 
 
 ## Funcionalidades
 
-- clima atual e previsão;
-- busca geográfica;
-- probabilidade/tendência de chuva;
-- estado persistido para experiência do usuário;
-- insights locais mesmo sem IA remota;
-- suporte arquitetural para gateway seguro de IA.
+- resposta direta: "Vai chover por volta das 20h em Lavras" ou "Sem chuva prevista nas próximas 24 horas";
+- 12 pluviômetros com volume (mm) e chance de chuva hora a hora;
+- condições agora e próximos dias com faixa de temperatura;
+- busca de cidades com teclado (setas, Enter, Esc);
+- leitura do dia e perguntas rápidas (guarda-chuva, roupa, sair agora);
+- tema que segue o céu do local, com opção clara ou escura;
+- suporte opcional a um gateway de IA, sem expor chaves no navegador.
 
 ## Limitações conhecidas
 
@@ -97,8 +99,6 @@ O GitHub Actions executa validações em push/PR e o projeto possui pipeline de 
 - [ ] alertas meteorológicos
 - [ ] favoritos e comparação de localidades
 - [ ] BFF de IA com rate limiting e observabilidade
-
-Documentação adicional: [SPEC.md](./SPEC.md)
 
 ---
 

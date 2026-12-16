@@ -93,7 +93,7 @@ export function buildFallbackChatResponse(
       : `É razoável sair agora. Só vale se planejar com base na temperatura atual de ${weatherData.temperature}°C e acompanhar mudanças rápidas no tempo.`;
   }
 
-  return `Agora em ${weatherData.city} faz ${weatherData.temperature}°C, com sensação de ${weatherData.feelsLike}°C e condição de ${weatherData.condition.toLowerCase()}. Eu planejaría as próximas horas pensando em conforto, hidratação e risco de chuva.`;
+  return `Agora em ${weatherData.city} faz ${weatherData.temperature}°C, com sensação de ${weatherData.feelsLike}°C e condição de ${weatherData.condition.toLowerCase()}. Eu planejaria as próximas horas pensando em conforto, hidratação e risco de chuva.`;
 }
 
 function buildSummary(
