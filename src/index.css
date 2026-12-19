@@ -505,6 +505,11 @@ h2 {
 }
 
 /* ---------- days ---------- */
+/* The row layout follows the width of this box, not the window, so it never squeezes. */
+.week {
+  container-type: inline-size;
+}
+
 .days {
   margin: 0;
   padding: 0;
@@ -632,11 +637,41 @@ h2 {
   border-color: var(--accent);
 }
 
-.qa li {
+.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--panel);
+}
+
+.qa__card {
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 14px;
   background: var(--panel);
+}
+
+.qa__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qa__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.qa__close:hover {
+  background: var(--line);
 }
 
 .qa p {
@@ -735,6 +770,22 @@ h2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .day {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+      'name icon rain'
+      'desc desc temps';
+    gap: 4px 12px;
+  }
+
+  .day__name { grid-area: name; }
+  .day__icon { grid-area: icon; }
+  .day__rain { grid-area: rain; text-align: right; }
+  .day__desc { grid-area: desc; font-size: 0.9rem; }
+  .day__temps { grid-area: temps; width: 150px; }
+}
+
+@container (max-width: 620px) {
   .day {
     grid-template-columns: 1fr auto auto;
     grid-template-areas:
