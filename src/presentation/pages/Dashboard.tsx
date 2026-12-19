@@ -38,7 +38,9 @@ export function Dashboard() {
   const [searching, setSearching] = useState(false);
   const [active, setActive] = useState(0);
   const [theme, setTheme] = useState<ThemeChoice>(readTheme);
-  const [asked, setAsked] = useState<{ question: string; answer: string }[]>([]);
+  // Quick questions work like a toggle: one answer open at a time.
+  // `from` marks where in the chat history the answer for this click starts.
+  const [openAsk, setOpenAsk] = useState<{ question: string; from: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const term = query.trim();
   const showResults = term.length >= 2 && !searching;
@@ -65,7 +67,6 @@ export function Dashboard() {
 
   useEffect(() => {
     if (weather) void generateInsights(weather);
-    setAsked([]);
   }, [weather, generateInsights]);
 
   // City search, debounced.
@@ -141,25 +142,33 @@ export function Dashboard() {
   };
 
   const city = weather?.cityName ?? selectedLocation?.name ?? '';
+  useEffect(() => setOpenAsk(null), [city]);
   const answer = useMemo(() => (rainForecast && city ? answerRain(rainForecast, city) : null), [rainForecast, city]);
 
   // Quick questions: the umbrella one reads the rain forecast; the others use the reading rules.
-  const askUmbrella = () => {
-    if (!answer) return;
-    const reply =
-      answer.tone === 'dry'
-        ? `Não deve precisar. ${answer.title} ${answer.detail}`
-        : `Sim, leve. ${answer.title} ${answer.detail}`;
-    setAsked((list) => [...list, { question: 'Preciso de guarda-chuva?', answer: reply }]);
+  // Clicking a question opens its answer, clicking it again closes it, clicking another one swaps.
+  const UMBRELLA = 'Preciso de guarda-chuva?';
+  const toggleAsk = (question: string) => {
+    if (openAsk?.question === question) {
+      setOpenAsk(null);
+      return;
+    }
+    setOpenAsk({ question, from: messages.length });
+    if (question !== UMBRELLA && weather) void sendMessage(weather, question);
   };
-  const askRules = (question: string) => {
-    if (weather) void sendMessage(weather, question);
-  };
-  const ruleAnswers = messages.reduce<{ question: string; answer: string }[]>((list, m, i) => {
-    if (m.role === 'user' && messages[i + 1]?.role === 'assistant') list.push({ question: m.content, answer: messages[i + 1].content });
-    return list;
-  }, []);
-  const conversation = [...asked, ...ruleAnswers];
+  const umbrellaReply = answer
+    ? `${answer.tone === 'dry' ? 'Não deve precisar.' : 'Sim, leve.'} ${answer.title} ${answer.detail}`
+    : '';
+  let openReply: string | null = null;
+  if (openAsk?.question === UMBRELLA) {
+    openReply = umbrellaReply;
+  } else if (openAsk) {
+    for (let i = openAsk.from; i < messages.length - 1; i++) {
+      if (messages[i].role === 'user' && messages[i].content === openAsk.question && messages[i + 1].role === 'assistant') {
+        openReply = messages[i + 1].content;
+      }
+    }
+  }
   const isLocalReading = AI_CONFIG.MODE !== 'gateway';
 
   return (
@@ -321,20 +330,32 @@ export function Dashboard() {
           <section aria-labelledby="t-perguntas">
             <h2 id="t-perguntas">Perguntas rápidas</h2>
             <div className="asks">
-              <button className="chip" onClick={askUmbrella} disabled={!answer}>Preciso de guarda-chuva?</button>
-              <button className="chip" onClick={() => askRules('Que roupa usar?')} disabled={!weather || chatLoading}>Que roupa usar?</button>
-              <button className="chip" onClick={() => askRules('Dá para sair agora?')} disabled={!weather || chatLoading}>Dá para sair agora?</button>
+              {[UMBRELLA, 'Que roupa usar?', 'Dá para sair agora?'].map((question) => (
+                <button
+                  key={question}
+                  className="chip"
+                  aria-pressed={openAsk?.question === question}
+                  aria-controls="qa-resposta"
+                  onClick={() => toggleAsk(question)}
+                  disabled={question === UMBRELLA ? !answer : !weather || (chatLoading && openAsk?.question !== question)}
+                >
+                  {question}
+                </button>
+              ))}
             </div>
-            {conversation.length > 0 && (
-              <ol className="qa" aria-live="polite">
-                {conversation.map((item, i) => (
-                  <li key={i}>
-                    <strong>{item.question}</strong>
-                    <p>{item.answer}</p>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <div className="qa" id="qa-resposta" aria-live="polite">
+              {openAsk && (
+                <div className="qa__card">
+                  <div className="qa__head">
+                    <strong>{openAsk.question}</strong>
+                    <button className="qa__close" onClick={() => setOpenAsk(null)} aria-label="Fechar resposta">
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p>{openReply ?? 'Pensando…'}</p>
+                </div>
+              )}
+            </div>
           </section>
 
           {recentSearches.length > 0 && (
