@@ -66,13 +66,8 @@ export function useLocation(): UseLocationResult {
       return [];
     }
 
-    try {
-      setError(null);
-      return await weatherApi.searchLocations(query);
-    } catch {
-      setError('Não foi possível pesquisar locais agora. Tente novamente em instantes.');
-      return [];
-    }
+    // A failed search is reported by the caller: it is not the same as "no city found".
+    return weatherApi.searchLocations(query);
   }, []);
 
   const clearError = useCallback(() => {

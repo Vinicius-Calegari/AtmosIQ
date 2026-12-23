@@ -1,11 +1,12 @@
 import { WEATHER_API } from '@core/constants/api';
 import { AppError, toAppError } from '@core/errors/appError';
 import type { OpenMeteoGeocodingResponse, OpenMeteoWeatherResponse } from '@core/types/openMeteo';
-import type { CurrentWeather, ForecastData, ForecastItem, Location, WeatherCondition } from '@core/types/weather';
+import type { CurrentWeather, ForecastData, ForecastItem, HourlyItem, Location, WeatherCondition } from '@core/types/weather';
 
 interface WeatherBundle {
   current: CurrentWeather;
   forecast: ForecastData;
+  hourly: HourlyItem[];
 }
 
 class WeatherApiClient {
@@ -17,7 +18,7 @@ class WeatherApiClient {
     const current = mapCurrentWeather(data, location);
     const forecast = mapForecastData(data, current, location);
 
-    return { current, forecast };
+    return { current, forecast, hourly: mapNext24Hours(data) };
   }
 
   async getCurrentWeather(lat: number, lon: number, location?: Location): Promise<CurrentWeather> {
@@ -94,6 +95,7 @@ class WeatherApiClient {
         'wind_direction_10m',
         'wind_gusts_10m',
         'visibility',
+        'is_day',
       ].join(','),
       daily: [
         'weather_code',
@@ -254,6 +256,52 @@ function mapForecastData(
   };
 }
 
+/** The 24 hours that start at the current one. The first point carries the live reading. */
+function mapNext24Hours(data: OpenMeteoWeatherResponse): HourlyItem[] {
+  const { hourly, current } = data;
+  // ISO strings without offset compare correctly as text.
+  const next = hourly.time.findIndex((time) => time > current.time);
+  const start = Math.max(0, (next === -1 ? hourly.time.length : next) - 1);
+
+  return hourly.time.slice(start, start + 24).map((time, offset) => {
+    const i = start + offset;
+    const live = offset === 0;
+    const isDay = hourly.is_day[i] === 1;
+
+    return {
+      time,
+      temp: live ? current.temperature_2m : hourly.temperature_2m[i],
+      feelsLike: live ? current.apparent_temperature : hourly.apparent_temperature[i],
+      probability: hourly.precipitation_probability[i] ?? 0,
+      precipitationMm: Math.round((hourly.precipitation[i] ?? 0) * 10) / 10,
+      weather: live
+        ? mapCondition(current.weather_code, current.is_day === 1)
+        : mapCondition(hourly.weather_code[i], isDay),
+      cloudCover: live ? current.cloud_cover : hourly.cloud_cover[i],
+      windSpeed: live ? current.wind_speed_10m : hourly.wind_speed_10m[i],
+      windDeg: live ? current.wind_direction_10m : hourly.wind_direction_10m[i],
+      visibility: hourly.visibility[i] ?? 10000,
+      sunElevation: sunElevationAt(live ? current.time : time, data.daily, isDay),
+    };
+  });
+}
+
+function sunElevationAt(time: string, daily: OpenMeteoWeatherResponse['daily'], isDay: boolean): number {
+  const hourOf = (iso: string) => Number(iso.slice(11, 13)) + Number(iso.slice(14, 16)) / 60;
+  const day = daily.time.indexOf(time.slice(0, 10));
+  const sunrise = daily.sunrise[day] ? hourOf(daily.sunrise[day]) : 0;
+  const sunset = daily.sunset[day] ? hourOf(daily.sunset[day]) : 0;
+  const daylight = sunset - sunrise;
+
+  // Polar day and polar night have no sunrise to measure from.
+  if (daylight < 0.5 || daylight > 23.5) return isDay ? 0.4 : -0.6;
+
+  const hour = hourOf(time);
+  if (hour >= sunrise && hour <= sunset) return Math.sin((Math.PI * (hour - sunrise)) / daylight);
+  const sinceSunset = hour > sunset ? hour - sunset : hour + 24 - sunset;
+  return -Math.sin((Math.PI * sinceSunset) / (24 - daylight));
+}
+
 function mapWeatherErrorCode(status: number) {
   switch (status) {
     case 400:
@@ -288,7 +336,9 @@ function mapCondition(weatherCode: number, isDay: boolean): WeatherCondition {
   }
 
   if (weatherCode === 1) {
-    return buildCondition(801, 'Predomínio de sol', 'predomínio de sol', isDay ? '02d' : '02n');
+    return isDay
+      ? buildCondition(801, 'Predomínio de sol', 'predomínio de sol', '02d')
+      : buildCondition(801, 'Poucas nuvens', 'poucas nuvens', '02n');
   }
 
   if (weatherCode === 2) {

@@ -36,6 +36,7 @@ export interface OpenMeteoWeatherResponse {
     wind_direction_10m: number[];
     wind_gusts_10m: number[];
     visibility: number[];
+    is_day: number[];
   };
   daily: {
     time: string[];
