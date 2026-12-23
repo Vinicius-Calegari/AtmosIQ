@@ -102,6 +102,23 @@ export interface ForecastData {
   };
 }
 
+/** One hour of the next 24, in the place's own clock. */
+export interface HourlyItem {
+  /** Wall-clock time of the place, e.g. "2026-12-16T14:00". */
+  time: string;
+  temp: number;
+  feelsLike: number;
+  probability: number;
+  precipitationMm: number;
+  weather: WeatherCondition;
+  cloudCover: number;
+  windSpeed: number;
+  windDeg: number;
+  visibility: number;
+  /** Sun height, from -1 (middle of the night) to 1 (solar noon). 0 is sunrise or sunset. */
+  sunElevation: number;
+}
+
 export interface Location {
   name: string;
   lat: number;

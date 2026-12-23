@@ -1,4 +1,4 @@
-import type { CurrentWeather, ForecastData, Location } from '@core/types/weather';
+import type { CurrentWeather, ForecastData, HourlyItem, Location } from '@core/types/weather';
 
 export interface WeatherEntity {
   cityName: string;
@@ -27,7 +27,23 @@ export interface WeatherEntity {
     sys: { sunrise: number; sunset: number };
   };
   dailyForecast: DailyForecast[];
+  hourly: HourlyForecast[];
   location?: Location;
+}
+
+export interface HourlyForecast {
+  time: Date;
+  temperature: number;
+  feelsLike: number;
+  probability: number;
+  precipitationMm: number;
+  description: string;
+  icon: string;
+  cloudCover: number;
+  windSpeed: number;
+  windDeg: number;
+  visibility: number;
+  sunElevation: number;
 }
 
 export interface DailyForecast {
@@ -47,6 +63,7 @@ export interface DailyForecast {
 export function createWeatherEntity(
   current: CurrentWeather,
   forecast: ForecastData,
+  hourly: HourlyItem[],
   location?: Location
 ): WeatherEntity {
   const weather = current.weather[0];
@@ -91,6 +108,20 @@ export function createWeatherEntity(
       icon: item.weather[0].icon,
       precipitation: item.pop * 100,
       precipitationProbability: Math.round(item.pop * 100),
+    })),
+    hourly: hourly.map((item) => ({
+      time: new Date(item.time),
+      temperature: item.temp,
+      feelsLike: Math.round(item.feelsLike),
+      probability: item.probability,
+      precipitationMm: item.precipitationMm,
+      description: item.weather.description,
+      icon: item.weather.icon,
+      cloudCover: item.cloudCover / 100,
+      windSpeed: Math.round(item.windSpeed * 3.6),
+      windDeg: item.windDeg,
+      visibility: item.visibility,
+      sunElevation: item.sunElevation,
     })),
     location,
   };

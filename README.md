@@ -1,6 +1,6 @@
 # AtmosIQ
 
-> Vai chover? O AtmosIQ responde em uma frase para qualquer cidade e mostra a chuva hora a hora em 12 pluviômetros.
+> Vai chover? O AtmosIQ responde em uma frase para qualquer cidade e mostra as próximas 24 horas como uma paisagem que muda com o céu do lugar.
 
 ![CI](https://img.shields.io/github/actions/workflow/status/Vinicius-Calegari/AtmosIQ/ci.yml?label=build)
 [![Demo](https://img.shields.io/badge/demo-GitHub_Pages-238636?logo=github)](https://vinicius-calegari.github.io/AtmosIQ/)
@@ -41,12 +41,14 @@ src/
 - **Zustand:** estado local pequeno e persistente sem transformar tudo em estado global.
 - **Open-Meteo:** clima demonstrável sem colocar segredo no navegador.
 - **Leitura do dia por regras:** sem gateway de IA configurado, os textos saem de regras sobre os dados (`localInsightEngine`), e a interface diz isso.
-- **Cores que seguem o céu:** a paleta muda com a condição e a hora do local (céu limpo, nublado, chuva, noite).
+- **Céu desenhado a partir dos dados:** um shader WebGL usa altura do sol, nuvens, chuva, vento, neblina e fase da lua da hora escolhida. Sem WebGL, a página continua funcionando.
+- **O gráfico é a paisagem:** o morro da frente é a curva de temperatura das próximas 24 horas, e as barras abaixo dele são a chance de chuva.
+- **Texto sempre legível:** o shader escurece o céu atrás das palavras quando ele fica claro demais.
 - **Separação em camadas:** reduz acoplamento entre componentes visuais e acesso a dados.
 
 ## Stack
 
-React 18 · TypeScript · Vite · TanStack Query · Zustand · CSS com variáveis por tema
+React 18 · TypeScript · Vite · TanStack Query · Zustand · GSAP · WebGL · CSS com variáveis por tema
 
 ## Executar
 
@@ -78,11 +80,13 @@ O GitHub Actions executa validações em push/PR e o projeto possui pipeline de 
 ## Funcionalidades
 
 - resposta direta: "Vai chover por volta das 20h em Lavras" ou "Sem chuva prevista nas próximas 24 horas";
-- 12 pluviômetros com volume (mm) e chance de chuva hora a hora;
+- 24 horas de temperatura, chance e volume (mm) de chuva; arraste, use as setas ou toque em "Ver o dia passar";
 - condições agora e próximos dias com faixa de temperatura;
-- busca de cidades com teclado (setas, Enter, Esc);
+- busca de cidades com teclado (setas, Enter, Esc), cidades recentes e localização do aparelho;
+- avisos claros quando falta internet ou a cidade não existe;
 - leitura do dia e perguntas rápidas (guarda-chuva, roupa, sair agora);
 - tema que segue o céu do local, com opção clara ou escura;
+- animações reduzidas para quem pede isso no sistema;
 - suporte opcional a um gateway de IA, sem expor chaves no navegador.
 
 ## Limitações conhecidas
